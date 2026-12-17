@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DYNAMIC FINANCIAL SERVICES - FieldDesk Recovery App</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #0b4fd6;
+      --primary-dark: #07389c;
+      --gold: #f59e0b;
+      --gold-bg: #fffbeb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); transition: font-size 0.2s; }
+    body.large-text { font-size: 1.08rem; }
+    body.reduce-motion * { transition: none !important; animation: none !important; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0b4fd6 0%, #0f172a 100%); padding: 16px;
+    }
+    .login-card {
+      background: var(--card); width: 100%; max-width: 420px; border-radius: 16px;
+      padding: 28px; box-shadow: 0 24px 48px rgba(0,0,0,0.3);
+    }
+    .logo-box {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #eff6ff; border: 1px solid #bfdbfe; padding: 8px 12px; border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .logo-badge {
+      background: var(--primary); color: #fff; font-weight: 900; padding: 6px 10px;
+      border-radius: 8px; font-size: 14px; letter-spacing: 0.5px;
+    }
+    .brand { font-size: 18px; font-weight: 900; color: var(--primary); margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--muted); margin: 4px 0 18px; }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 8px; padding: 9px 14px; font-size: 13px;
+      font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Top Header */
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .top-brand { display: flex; align-items: center; gap: 10px; }
+    .top-brand h1 { font-size: 16px; margin: 0; color: var(--primary); font-weight: 900; }
+    .top-brand small { display: block; font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; align-items: center; gap: 10px; position: relative; }
+
+    .profile-avatar {
+      width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--primary);
+      background: #e0e7ff; color: var(--primary); font-weight: 800; font-size: 13px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+      overflow: hidden;
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .dots-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 20px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dots-menu {
+      position: absolute; top: 46px; right: 0; width: 220px; background: #fff;
+      border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 28px rgba(0,0,0,0.16);
+      padding: 6px; z-index: 40;
+    }
+    .dots-item {
+      width: 100%; text-align: left; background: none; border: none; padding: 9px 12px;
+      border-radius: 8px; font-size: 13px; font-weight: 600; color: #1e293b; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .dots-item:hover, .dots-item.active { background: #eff6ff; color: var(--primary); }
+
+    /* Container & Cards */
+    .container { max-width: 1360px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .stat-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .stat-val { font-size: 20px; font-weight: 900; margin-top: 4px; }
+
+    /* Portfolio Cards */
+    .portfolio-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc;
+    }
+    .portfolio-title { font-weight: 800; font-size: 15px; color: var(--primary); margin-bottom: 8px; }
+    .portfolio-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+
+    /* Flash Banner for Incentives */
+    @keyframes flashGold {
+      0%, 100% { box-shadow: 0 0 0 2px #f59e0b; background: #fffbeb; }
+      50% { box-shadow: 0 0 14px rgba(245, 158, 11, 0.75); background: #fef3c7; }
+    }
+    .flash-banner {
+      border-radius: 14px; padding: 16px; border: 2px solid var(--gold);
+      animation: flashGold 1.8s infinite; margin-bottom: 14px;
+    }
+    .flash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    .flash-box { background: #fff; border-radius: 10px; padding: 10px; border: 1px solid #fde68a; }
+
+    .spot-highlight {
+      border: 2px solid var(--gold) !important; background: var(--gold-bg) !important;
+    }
+
+    /* Progress bar */
+    .progress-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 6px 0; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+
+    /* Code Slider */
+    .code-slider {
+      display: flex; gap: 8px; overflow-x: auto; padding: 8px 4px; scroll-snap-type: x mandatory;
+    }
+    .code-chip {
+      scroll-snap-align: start; flex: 0 0 auto; min-width: 115px; padding: 10px 12px;
+      border-radius: 10px; border: 2px solid var(--border); background: #f8fafc;
+      cursor: pointer; text-align: center;
+    }
+    .code-chip.selected {
+      border-color: var(--primary); background: #eff6ff; color: var(--primary); font-weight: 800;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; max-height: 460px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1250px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 800; position: sticky; top: 0; z-index: 2; }
+
+    .pill { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .p-pending { background: #fef3c7; color: #b45309; }
+    .p-paid { background: #dcfce7; color: #15803d; }
+    .p-ptp { background: #dbeafe; color: #1d4ed8; }
+    .p-other { background: #fee2e2; color: #b91c1c; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: flex;
+      align-items: center; justify-content: center; padding: 14px; z-index: 60;
+    }
+    .modal {
+      background: #fff; width: 100%; max-width: 740px; max-height: 92vh; overflow-y: auto;
+      border-radius: 14px; padding: 20px;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .detail-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .detail-box small { display: block; font-size: 10px; color: var(--muted); font-weight: 700; }
+    .detail-box strong { font-size: 12px; word-break: break-word; }
+
+    /* ID Card Preview */
+    .id-card {
+      border: 2px solid var(--primary); border-radius: 14px; padding: 16px;
+      background: linear-gradient(160deg, #eff6ff 0%, #ffffff 45%); max-width: 380px; margin: 10px auto;
+    }
+    .alert { padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; line-height: 1.45; }
+    .alert-info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+    .alert-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .alert-error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN -->
+  <div id="login-screen">
+    <div class="login-card">
+      <div class="logo-box">
+        <span class="logo-badge">DFS</span>
+        <div>
+          <h2 class="brand">DYNAMIC FINANCIAL SERVICES</h2>
+          <div style="font-size:11px;color:#475569;font-weight:600;">FieldDesk Recovery Platform</div>
+        </div>
+      </div>
+      <p class="brand-sub">Sign in with your assigned credentials to access your role dashboard.</p>
+      <div id="login-err" class="alert alert-error hidden"></div>
+      <div class="form-group">
+        <label>Username / User ID</label>
+        <input type="text" id="login-id" placeholder="e.g. admin, mayank, rahul" />
+      </div>
+      <div class="form-group">
+        <label>PIN / Password</label>
+        <input type="password" id="login-pin" placeholder="Enter PIN" onkeydown="if(event.key==='Enter') doLogin()" />
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Login to DFS App</button>
+      <div class="alert alert-info" style="margin-top:14px;margin-bottom:0;">
+        <b>Demo Credentials:</b><br/>
+        • Admin: <b>admin</b> / PIN: <b>1234</b><br/>
+        • FE (Mayank Thakor): <b>mayank</b> / PIN: <b>1111</b><br/>
+        • FE (Rahul Sharma): <b>rahul</b> / PIN: <b>2222</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <header>
+      <div class="top-brand">
+        <span class="logo-badge">DFS</span>
+        <div>
+          <h1>DYNAMIC FINANCIAL SERVICES</h1>
+          <small id="header-user-info">User</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="profile-avatar" id="header-avatar" onclick="openProfileModal()" title="My Profile & Digital ID">U</div>
+        <button class="dots-btn" onclick="toggleDotsMenu(event)" title="Menu">⋮</button>
+        <div class="dots-menu hidden" id="dots-menu">
+          <button class="dots-item active" data-sec="dashboard" onclick="selectSection('dashboard')">📊 Dashboard</button>
+          <button class="dots-item" data-sec="cases" onclick="selectSection('cases')">📁 Cases</button>
+          <button class="dots-item" data-sec="visitlog" onclick="selectSection('visitlog')">📝 Visit Log</button>
+          <button class="dots-item" data-sec="team" onclick="selectSection('team')">👥 Team</button>
+          <button class="dots-item" data-sec="incentives" onclick="selectSection('incentives')">🏆 Incentives</button>
+          <button class="dots-item" data-sec="attendance" onclick="selectSection('attendance')">🕒 Attendance</button>
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:4px 0;" />
+          <button class="dots-item" onclick="openSettingsModal()">⚙️ Settings</button>
+          <button class="dots-item" onclick="openDownloadAppModal()">📲 Download App</button>
+          <button class="dots-item" style="color:#dc2626;" onclick="doLogout()">🚪 Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- 1. DASHBOARD -->
+      <section id="sec-dashboard">
+        <div class="grid-4" id="dash-stats"></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">Bank & Portfolio Live Overview</h3>
+            <span style="font-size:11px;color:#64748b;">Auto-refreshes every 15s</span>
+          </div>
+          <div class="grid-2" id="portfolio-cards"></div>
+        </div>
+      </section>
+
+      <!-- 2. CASES -->
+      <section id="sec-cases" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 style="margin:0;">Assigned Cases</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm admin-owner-only" onclick="toggleUploadPanel()">📤 Upload CSV / Excel (Up to 2,000)</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadCaseTemplate('csv')">⬇️ Sample CSV</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadCaseTemplate('xlsx')">⬇️ Sample XLSX</button>
+              <button class="btn btn-outline btn-sm" onclick="exportCasesCSV()">📥 Export Cases CSV</button>
+            </div>
+          </div>
+
+          <!-- Bulk Upload Panel -->
+          <div id="upload-panel" class="hidden" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:14px;">
+            <div class="alert alert-info">
+              <b>12 Columns:</b> LAN NO, Customer Name, Contact, Customer Address 1, Customer Address 2, Loan Amount, POS, EMI, Penalty, Product, Dealer, Dealer Code.
+              Cases will only appear under the selected FE's login.
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label>Assign to FE</label>
+                <select id="up-fe"></select>
+              </div>
+              <div class="form-group">
+                <label>Bank / Portfolio</label>
+                <input type="text" id="up-bank" placeholder="e.g. HDFC Bank - Auto" />
+              </div>
+              <div class="form-group">
+                <label>Visit Date</label>
+                <input type="date" id="up-date" />
+              </div>
+              <div class="form-group">
+                <label>Select CSV or Excel File</label>
+                <input type="file" id="up-file" accept=".csv,.xlsx,.xls" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="previewUpload()">👁️ Preview Cases</button>
+            <div id="up-msg" style="margin-top:10px;"></div>
+            <div id="up-preview-wrap" class="hidden" style="margin-top:10px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <button class="btn btn-success btn-sm" id="btn-do-import" onclick="confirmImportCases()">✅ Import Valid Cases</button>
+                <button class="btn btn-warning btn-sm hidden" id="btn-dl-err" onclick="downloadErrorCSV()">⚠️ Download Error CSV</button>
+              </div>
+              <div class="table-wrap"><table id="up-preview-table"></table></div>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <input type="text" id="case-search" style="max-width:230px;" placeholder="Search LAN, Name, Phone, Address..." oninput="renderCases()" />
+            <select id="case-status-filter" style="max-width:160px;" onchange="renderCases()">
+              <option value="">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="PTP">PTP</option>
+              <option value="Paid">Paid</option>
+              <option value="Part Payment">Part Payment</option>
+              <option value="Refused">Refused</option>
+              <option value="Shifted">Shifted</option>
+              <option value="House Locked">House Locked</option>
+              <option value="Dispute">Dispute</option>
+            </select>
+            <select id="case-fe-filter" class="admin-owner-only" style="max-width:200px;" onchange="renderCases()">
+              <option value="">All FEs</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="resetCaseFilters()">Reset Filters</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Feedback / View</th>
+                  <th>Status</th>
+                  <th>Assigned FE</th>
+                  <th>Bank</th>
+                  <th>Visit Date</th>
+                  <th>LAN NO</th>
+                  <th>Customer Name</th>
+                  <th>Contact</th>
+                  <th>Customer Address 1</th>
+                  <th>Customer Address 2</th>
+                  <th>Loan Amount</th>
+                  <th>POS</th>
+                  <th>EMI</th>
+                  <th>Penalty</th>
+                  <th>Product</th>
+                  <th>Dealer</th>
+                  <th>Dealer Code</th>
+                  <th>Last Code</th>
+                  <th>Remarks</th>
+                  <th>Next Action</th>
+                </tr>
+              </thead>
+              <tbody id="cases-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. VISIT LOG -->
+      <section id="sec-visitlog" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <h3 style="margin:0;">Field Visit Feedback Log</h3>
+            <button class="btn btn-success btn-sm" onclick="downloadAllFeedbackCSV()">📥 Download All Feedback CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width:1050px;">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>FE</th>
+                  <th>LAN NO</th>
+                  <th>Customer</th>
+                  <th>Bank</th>
+                  <th>Code</th>
+                  <th>Remarks</th>
+                  <th>Next Action Date</th>
+                  <th>GPS / Timestamp</th>
+                  <th>Photo</th>
+                </tr>
+              </thead>
+              <tbody id="visitlog-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. TEAM & ONLINE/OFFLINE STATUS -->
+      <section id="sec-team" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">Team & Live Status (Refreshes every 15s)</h3>
+            <div id="online-summary" style="font-size:13px;font-weight:700;"></div>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width:780px;">
+              <thead>
+                <tr>
+                  <th>Live Status</th>
+                  <th>Name</th>
+                  <th>User ID</th>
+                  <th>Role</th>
+                  <th>Reporting To</th>
+                  <th>Mobile</th>
+                  <th>ID Expiry</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="team-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card admin-owner-only">
+          <h3 style="margin-top:0;">Add Team Member (6 Documents Optional at Creation; Required for ID Card)</h3>
+          <div class="grid-2">
+            <div class="form-group"><label>Full Name *</label><input type="text" id="m-name" placeholder="e.g. Suresh Parmar" /></div>
+            <div class="form-group"><label>Login User ID (lowercase) *</label><input type="text" id="m-id" placeholder="e.g. suresh" /></div>
+            <div class="form-group"><label>PIN *</label><input type="text" id="m-pin" placeholder="e.g. 4444" /></div>
+            <div class="form-group">
+              <label>Role</label>
+              <select id="m-role">
+                <option value="FE">Field Executive (FE)</option>
+                <option value="Supervisor">Supervisor</option>
+                <option value="Manager">Manager</option>
+                <option value="HR">HR</option>
+                <option value="Owner">Company Owner</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Reporting To</label><input type="text" id="m-rep" value="admin" /></div>
+            <div class="form-group"><label>Mobile (+91 auto-handled)</label><input type="text" id="m-phone" placeholder="9974985502" /></div>
+            <div class="form-group"><label>Branch</label><input type="text" id="m-branch" placeholder="Shahibaug, Ahmedabad" /></div>
+            <div class="form-group"><label>ID Expiry Date (Admin sets)</label><input type="date" id="m-exp" /></div>
+          </div>
+          <div class="grid-2" style="background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:10px;">
+            <div class="form-group"><label>1. Aadhaar Card (Optional)</label><input type="file" id="doc-aadhaar" /></div>
+            <div class="form-group"><label>2. PAN Card (Optional)</label><input type="file" id="doc-pan" /></div>
+            <div class="form-group"><label>3. Bank Details (Optional)</label><input type="file" id="doc-bank" /></div>
+            <div class="form-group"><label>4. Latest Passport Photo (Optional)</label><input type="file" id="doc-photo" accept="image/*" /></div>
+            <div class="form-group"><label>5. Driving Licence - DL (Optional)</label><input type="file" id="doc-dl" /></div>
+            <div class="form-group"><label>6. DRA Certificate (Optional)</label><input type="file" id="doc-dra" /></div>
+          </div>
+          <button class="btn btn-success" onclick="addTeamMember()">+ Add Team Member</button>
+        </div>
+      </section>
+
+      <!-- 5. INCENTIVES -->
+      <section id="sec-incentives" class="hidden">
+        <div class="flash-banner" id="earning-flash-banner"></div>
+
+        <div class="grid-2">
+          <!-- Monthly Incentive Card -->
+          <div class="card">
+            <h3 style="margin-top:0;">🏆 Monthly Incentive Plan</h3>
+            <div id="monthly-incentive-view"></div>
+            <div class="admin-owner-only" style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+              <label>Upload Monthly Plan CSV (FE Name, Monthly Target, Deadline Day, Target %, Incentive)</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                <input type="file" id="monthly-csv-file" accept=".csv,.xlsx" style="max-width:240px;" />
+                <button class="btn btn-primary btn-sm" onclick="uploadMonthlyPlan()">Publish Plan</button>
+                <button class="btn btn-outline btn-sm" onclick="downloadMonthlySample()">Sample CSV</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SPOT Incentive Card -->
+          <div class="card spot-highlight">
+            <h3 style="margin-top:0;color:#b45309;">⚡ SPOT Incentive (Highest Slab Only, No Addition)</h3>
+            <div id="spot-incentive-view"></div>
+            <div class="admin-owner-only" style="margin-top:12px;padding-top:10px;border-top:1px solid #fde68a;">
+              <label>Publish / Update Daily SPOT Slabs</label>
+              <div class="grid-2" style="margin-top:6px;">
+                <input type="number" id="spot-s1-pay" value="3" placeholder="Slab 1 Payments" />
+                <input type="number" id="spot-s1-amt" value="500" placeholder="Slab 1 ₹" />
+                <input type="number" id="spot-s2-pay" value="6" placeholder="Slab 2 Payments" />
+                <input type="number" id="spot-s2-amt" value="800" placeholder="Slab 2 ₹" />
+                <input type="number" id="spot-s3-pay" value="9" placeholder="Slab 3 Payments" />
+                <input type="number" id="spot-s3-amt" value="1200" placeholder="Slab 3 ₹" />
+              </div>
+              <button class="btn btn-warning btn-sm" style="margin-top:8px;" onclick="publishSpotPlan()">⚡ Publish SPOT & Notify FEs</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. ATTENDANCE -->
+      <section id="sec-attendance" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+            <h3 style="margin:0;">Attendance (LOGIN / LOGOUT — IST)</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-success btn-sm" onclick="markAttendance('LOGIN')">🟢 LOGIN</button>
+              <button class="btn btn-danger btn-sm" onclick="markAttendance('LOGOUT')">🔴 LOGOUT</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadAttendanceCSV()">📥 Attendance CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width:700px;">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>User</th>
+                  <th>Login Time (IST)</th>
+                  <th>Logout Time (IST)</th>
+                  <th>Working Hours</th>
+                </tr>
+              </thead>
+              <tbody id="att-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- FE FEEDBACK MODAL -->
+  <div id="feedback-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;" id="fb-title">Case Feedback</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeFeedbackModal()">✕ Close</button>
+      </div>
+      <div id="fb-case-details" class="detail-grid"></div>
+
+      <div class="form-group">
+        <label>1. Code * (Swipe / Tap Slider: CBK, PTP, RTP, DL, NC)</label>
+        <div class="code-slider" id="code-slider">
+          <div class="code-chip" data-code="CBK" onclick="pickCode('CBK')"><b>CBK</b><br/><small>Call Back</small></div>
+          <div class="code-chip" data-code="PTP" onclick="pickCode('PTP')"><b>PTP</b><br/><small>Promise to Pay</small></div>
+          <div class="code-chip" data-code="RTP" onclick="pickCode('RTP')"><b>RTP</b><br/><small>Refused to Pay</small></div>
+          <div class="code-chip" data-code="DL" onclick="pickCode('DL')"><b>DL</b><br/><small>Door Locked</small></div>
+          <div class="code-chip" data-code="NC" onclick="pickCode('NC')"><b>NC</b><br/><small>No Contact</small></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>2. Remarks *</label>
+        <textarea id="fb-remarks" rows="2" placeholder="Enter visit remarks..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>3. Next Action Date *</label>
+        <input type="date" id="fb-next-date" />
+      </div>
+
+      <div class="form-group" style="background:#f8fafc;padding:10px;border-radius:10px;border:1px solid #e2e8f0;">
+        <label>📸 GPS & Timestamp Photo</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="startCamera()">📷 Open Camera</button>
+          <button class="btn btn-primary btn-sm" type="button" id="btn-snap" onclick="captureGPSPhoto()">Snap GPS Photo</button>
+          <input type="file" id="fb-photo-file" accept="image/*" style="max-width:220px;" onchange="handlePhotoUpload(event)" />
+        </div>
+        <video id="fb-video" autoplay playsinline style="width:100%;max-height:220px;border-radius:8px;background:#000;" class="hidden"></video>
+        <canvas id="fb-canvas" class="hidden"></canvas>
+        <img id="fb-photo-preview" style="max-width:100%;max-height:240px;border-radius:8px;margin-top:8px;" class="hidden" />
+        <div id="fb-gps-meta" style="font-size:11px;color:#334155;margin-top:6px;"></div>
+      </div>
+
+      <button class="btn btn-success" onclick="saveFeedback()">🟢 SAVE FEEDBACK</button>
+    </div>
+  </div>
+
+  <!-- PROFILE & DIGITAL ID MODAL -->
+  <div id="profile-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 style="margin:0;">Profile & Digital ID Card</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModalById('profile-modal')">✕ Close</button>
+      </div>
+      <div id="profile-content"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">⚙️ Settings</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModalById('settings-modal')">✕ Close</button>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="opt-large-text" style="width:auto;" onchange="applySettings()" /> Larger Text</label>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="opt-reduce-motion" style="width:auto;" onchange="applySettings()" /> Reduce Motion / Animations</label>
+      </div>
+      <div class="alert alert-warn">
+        <b>Reset Demo Data:</b> Clears all saved cases, logs, team additions, and restores default demo data.
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="resetAllData()">Reset Local Demo Data</button>
+    </div>
+  </div>
+
+  <!-- DOWNLOAD APP MODAL -->
+  <div id="download-modal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">📲 Install / Download App</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModalById('download-modal')">✕ Close</button>
+      </div>
+      <p style="font-size:13px;line-height:1.5;margin-top:0;">
+        You can use <b>DFS FieldDesk</b> just like a mobile app:
+      </p>
+      <ul style="font-size:13px;line-height:1.6;padding-left:18px;">
+        <li><b>Android (Chrome):</b> Tap the browser menu (<b>⋮</b>) → <b>Add to Home screen</b>.</li>
+        <li><b>iPhone (Safari):</b> Tap <b>Share</b> → <b>Add to Home Screen</b>.</li>
+      </ul>
+      <button class="btn btn-primary btn-sm" onclick="closeModalById('download-modal')">Got it</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dfs_fielddesk_v1';
+    let currentUser = null;
+    let activeCaseId = null;
+    let selectedCode = '';
+    let capturedPhotoData = '';
+    let capturedGpsText = '';
+    let cameraStream = null;
+    let pendingImportRows = [];
+    let pendingErrorRows = [];
+
+    const DEFAULT_STATE = {
+      users: [
+        { id: 'admin', name: 'Admin User', pin: '1234', role: 'Admin', reportingTo: '-', phone: '9974985502', branch: 'Head Office, Ahmedabad', expiry: '2027-12-31', online: true, docsCount: 6 },
+        { id: 'mayank', name: 'Mayank Thakor', pin: '1111', role: 'FE', reportingTo: 'admin', phone: '9876543210', branch: 'Shahibaug, Ahmedabad', expiry: '2027-06-30', online: true, docsCount: 6 },
+        { id: 'rahul', name: 'Rahul Sharma', pin: '2222', role: 'FE', reportingTo: 'admin', phone: '9825098250', branch: 'Chandkheda, Ahmedabad', expiry: '2027-03-31', online: false, docsCount: 4 }
+      ],
+      cases: [
+        {
+          id: 'c1', feId: 'mayank', feName: 'Mayank Thakor', bank: 'HDFC Bank - Auto', visitDate: todayISO(),
+          lan: 'LAN100201', customer: 'Rajesh Patel', contact: '9898012345',
+          addr1: '12 Shivam Residency, Shahibaug', addr2: 'Near Civil Hospital, Ahmedabad',
+          loanAmt: 550000, pos: 312000, emi: 11500, penalty: 1800,
+          product: 'Car Loan', dealer: 'Gallops Motors', dealerCode: 'GM-01',
+          status: 'Pending', lastCode: '', remarks: '', nextAction: ''
+        },
+        {
+          id: 'c2', feId: 'mayank', feName: 'Mayank Thakor', bank: 'ICICI Bank - Two Wheeler', visitDate: todayISO(),
+          lan: 'LAN100202', customer: 'Nilesh Desai', contact: '9725011223',
+          addr1: '45 Suryanagar Society', addr2: 'Sabarmati, Ahmedabad',
+          loanAmt: 95000, pos: 42000, emi: 3200, penalty: 450,
+          product: 'Two Wheeler', dealer: 'Riya Honda', dealerCode: 'RH-04',
+          status: 'PTP', lastCode: 'PTP', remarks: 'Promised to pay by evening', nextAction: todayISO()
+        },
+        {
+          id: 'c3', feId: 'rahul', feName: 'Rahul Sharma', bank: 'Axis Bank - PL', visitDate: todayISO(),
+          lan: 'LAN200301', customer: 'Amit Verma', contact: '9824055667',
+          addr1: 'B-204 Green Park', addr2: 'Chandkheda, Ahmedabad',
+          loanAmt: 250000, pos: 180000, emi: 8400, penalty: 900,
+          product: 'Personal Loan', dealer: 'Direct', dealerCode: 'DIR-00',
+          status: 'Paid', lastCode: 'PAID', remarks: 'Full EMI collected', nextAction: ''
+        }
+      ],
+      visitLogs: [],
+      attendance: [],
+      spotPlan: [
+        { payments: 3, amount: 500 },
+        { payments: 6, amount: 800 },
+        { payments: 9, amount: 1200 }
+      ],
+      monthlyPlan: [
+        { feName: 'Mayank Thakor', target: 25, deadlineDay: 28, targetPct: 80, incentive: 4000 },
+        { feName: 'Rahul Sharma', target: 20, deadlineDay: 28, targetPct: 80, incentive: 3500 }
+      ]
+    };
+
+    function todayISO() { return new Date().toISOString().slice(0, 10); }
+    function nowIST() { return new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }); }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_STATE));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+    let state = loadState();
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function isAdminOrOwner() {
+      return currentUser && (currentUser.role === 'Admin' || currentUser.role === 'Owner' || currentUser.role === 'Manager' || currentUser.role === 'HR');
+    }
+
+    // LOGIN / LOGOUT
+    function doLogin() {
+      const uid = document.getElementById('login-id').value.trim().toLowerCase();
+      const pin = document.getElementById('login-pin').value.trim();
+      const err = document.getElementById('login-err');
+      const user = state.users.find(u => u.id.toLowerCase() === uid && u.pin === pin);
+      if (!user) {
+        err.textContent = 'Invalid Username or PIN. Try admin / 1234';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      user.online = true;
+      currentUser = user;
+      saveState();
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('header-user-info').textContent = `${user.name} (${user.role})`;
+      document.getElementById('header-avatar').textContent = user.name.slice(0, 1).toUpperCase();
+      document.getElementById('up-date').value = todayISO();
+
+      document.querySelectorAll('.admin-owner-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdminOrOwner());
+      });
+
+      populateFESelects();
+      selectSection('dashboard');
+      refreshAll();
+    }
+
+    function doLogout() {
+      if (currentUser) {
+        const u = state.users.find(x => x.id === currentUser.id);
+        if (u) u.online = false;
+        saveState();
+      }
+      currentUser = null;
+      closeDotsMenu();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    // MENU & NAVIGATION
+    function toggleDotsMenu(e) {
+      e.stopPropagation();
+      document.getElementById('dots-menu').classList.toggle('hidden');
+    }
+    function closeDotsMenu() { document.getElementById('dots-menu').classList.add('hidden'); }
+    document.addEventListener('click', () => closeDotsMenu());
+
+    function selectSection(sec) {
+      ['dashboard', 'cases', 'visitlog', 'team', 'incentives', 'attendance'].forEach(s => {
+        document.getElementById('sec-' + s).classList.toggle('hidden', s !== sec);
+      });
+      document.querySelectorAll('.dots-item[data-sec]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.sec === sec);
+      });
+      closeDotsMenu();
+      refreshAll();
+    }
+
+    function refreshAll() {
+      if (!currentUser) return;
+      renderDashboard();
+      renderCases();
+      renderVisitLog();
+      renderTeam();
+      renderIncentives();
+      renderAttendance();
+    }
+
+    // DASHBOARD
+    function getVisibleCases() {
+      if (isAdminOrOwner()) return state.cases;
+      return state.cases.filter(c => c.feId === currentUser.id);
+    }
+
+    function renderDashboard() {
+      const list = getVisibleCases();
+      const total = list.length;
+      const pending = list.filter(c => c.status === 'Pending').length;
+      const ptp = list.filter(c => c.status === 'PTP').length;
+      const paid = list.filter(c => c.status === 'Paid').length;
+
+      document.getElementById('dash-stats').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Cases</div><div class="stat-val" style="color:var(--primary)">${total}</div></div>
+        <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-val" style="color:var(--warning)">${pending}</div></div>
+        <div class="stat-card"><div class="stat-label">PTP</div><div class="stat-val" style="color:#1d4ed8">${ptp}</div></div>
+        <div class="stat-card"><div class="stat-label">Paid</div><div class="stat-val" style="color:var(--success)">${paid}</div></div>
+      `;
+
+      const groups = {};
+      list.forEach(c => {
+        if (!groups[c.bank]) groups[c.bank] = { total: 0, paid: 0, pos: 0, emi: 0 };
+        groups[c.bank].total++;
+        if (c.status === 'Paid') groups[c.bank].paid++;
+        groups[c.bank].pos += Number(c.pos || 0);
+        groups[c.bank].emi += Number(c.emi || 0);
+      });
+
+      const keys = Object.keys(groups);
+      document.getElementById('portfolio-cards').innerHTML = keys.length ? keys.map(k => {
+        const g = groups[k];
+        const pct = g.total ? Math.round((g.paid / g.total) * 100) : 0;
+        return `
+          <div class="portfolio-card">
+            <div class="portfolio-title">${k}</div>
+            <div class="portfolio-row"><span>Total Cases</span><b>${g.total}</b></div>
+            <div class="portfolio-row"><span>Paid Cases</span><b>${g.paid} (${pct}%)</b></div>
+            <div class="portfolio-row"><span>Total POS</span><b>₹${g.pos.toLocaleString('en-IN')}</b></div>
+            <div class="portfolio-row"><span>Total EMI</span><b>₹${g.emi.toLocaleString('en-IN')}</b></div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('') : '<div class="alert alert-info">No cases assigned yet.</div>';
+    }
+
+    // CASES
+    function populateFESelects() {
+      const fes = state.users.filter(u => u.role === 'FE');
+      const upFe = document.getElementById('up-fe');
+      const filterFe = document.getElementById('case-fe-filter');
+      upFe.innerHTML = fes.map(f => `<option value="${f.id}">${f.name} (${f.id})</option>`).join('');
+      filterFe.innerHTML = '<option value="">All FEs</option>' + fes.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+    }
+
+    function statusPill(st) {
+      const cls = st === 'Paid' ? 'p-paid' : st === 'PTP' ? 'p-ptp' : st === 'Pending' ? 'p-pending' : 'p-other';
+      return `<span class="pill ${cls}">${st}</span>`;
+    }
+
+    function renderCases() {
+      const q = (document.getElementById('case-search').value || '').toLowerCase();
+      const st = document.getElementById('case-status-filter').value;
+      const fe = document.getElementById('case-fe-filter').value;
+
+      let list = getVisibleCases();
+      if (st) list = list.filter(c => c.status === st);
+      if (fe && isAdminOrOwner()) list = list.filter(c => c.feId === fe);
